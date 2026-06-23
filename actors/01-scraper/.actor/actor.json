@@ -1,0 +1,12 @@
+{
+  "actorSpecification": 1,
+  "name": "01-equestrian-scraper",
+  "title": "Equestrian Directory Scraper",
+  "version": "0.0",
+  "storages": {
+    "dataset": {
+      "actorSpecificationVersion": 1,
+      "title": "Raw equestrian listings"
+    }
+  }
+}
