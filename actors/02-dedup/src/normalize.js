@@ -55,7 +55,7 @@ export function normalizeDomain(url) {
 }
 
 export function normalizeAddress(address, city) {
-  if (!address) return null;
+  if (!address || !city) return null;
   let normalized = address.toLowerCase().replace(/[.,#]/g, '').trim();
   for (const [full, abbr] of Object.entries(STREET_ABBREVS)) {
     normalized = normalized.replace(new RegExp(`\\b${full}\\b`, 'g'), abbr);

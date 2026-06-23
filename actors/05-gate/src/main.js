@@ -13,7 +13,16 @@ if (!fieldMap) {
 }
 
 const sourceDataset = await Actor.openDataset(datasetId, { forceCloud: true });
-const { items: listings } = await sourceDataset.getData({ clean: true });
+const listings = [];
+let offset = 0;
+const PAGE_SIZE = 1000;
+while (true) {
+  const { items } = await sourceDataset.getData({ clean: true, offset, limit: PAGE_SIZE });
+  if (items.length === 0) break;
+  listings.push(...items);
+  if (items.length < PAGE_SIZE) break;
+  offset += items.length;
+}
 
 console.log(`Running anti-thin gate on ${listings.length} records`);
 

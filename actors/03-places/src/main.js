@@ -12,7 +12,16 @@ const apiKey = process.env.GOOGLE_PLACES_API_KEY;
 if (!apiKey) throw new Error('GOOGLE_PLACES_API_KEY environment variable is required');
 
 const sourceDataset = await Actor.openDataset(datasetId, { forceCloud: true });
-const { items: listings } = await sourceDataset.getData({ clean: true });
+const listings = [];
+let offset = 0;
+const PAGE_SIZE = 1000;
+while (true) {
+  const { items } = await sourceDataset.getData({ clean: true, offset, limit: PAGE_SIZE });
+  if (items.length === 0) break;
+  listings.push(...items);
+  if (items.length < PAGE_SIZE) break;
+  offset += items.length;
+}
 
 console.log(`Enriching ${listings.length} records with Google Places`);
 

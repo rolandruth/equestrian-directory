@@ -8,7 +8,16 @@ const input = await Actor.getInput();
 const { datasetId } = input;
 
 const sourceDataset = await Actor.openDataset(datasetId, { forceCloud: true });
-const { items: rawListings } = await sourceDataset.getData({ clean: true });
+const rawListings = [];
+let offset = 0;
+const PAGE_SIZE = 1000;
+while (true) {
+  const { items } = await sourceDataset.getData({ clean: true, offset, limit: PAGE_SIZE });
+  if (items.length === 0) break;
+  rawListings.push(...items);
+  if (items.length < PAGE_SIZE) break;
+  offset += items.length;
+}
 
 console.log(`Loaded ${rawListings.length} raw listings from dataset ${datasetId}`);
 

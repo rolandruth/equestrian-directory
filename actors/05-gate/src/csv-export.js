@@ -1,8 +1,3 @@
-const FIXED_IMPORT_FIELDS = ['post_status', 'featured', 'date', 'listing_tier',
-  'advertiser_cta_url', 'affiliate_hook_category', 'email_optin_hook'];
-
-const EXCLUDED_FROM_OUTPUT = ['gate_fail_reason', 'source', 'raw_categories'];
-
 export function mapRecordToRow(record, fieldMap, runDate) {
   const row = {};
 

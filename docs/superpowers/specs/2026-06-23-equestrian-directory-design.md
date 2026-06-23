@@ -39,9 +39,9 @@ The build follows a site-first approach: WordPress/GeoDirectory is configured an
            → Install → configure custom fields → 5-record test import
            → Extract real DB field keys → save to field_map.json
 
-[Stage 1]  Apify: Directory Scraper
-           → Scrape 4 equestrian directories for IL/IN/WI
-           → Output: raw_listings.json (~150–400 records)
+[Stage 1]  Apify: Google Maps Scraper (compass/crawler-google-places)
+           → 18 search queries targeting IL/IN/WI equestrian businesses
+           → Output: raw_listings dataset (~200–400 records)
 
 [Stage 2]  Apify: Deduplication
            → Normalize + deduplicate by phone, website, address
@@ -117,23 +117,33 @@ Hand-type 5 real IL listings and import via CSV. Verify field mapping is correct
 
 ---
 
-## 5. Stage 1 — Apify Directory Scraper
+## 5. Stage 1 — Apify Google Maps Scraper
 
-**Actor type:** Crawlee (Node.js)
-**Sources scraped:**
+**Actor:** `compass/crawler-google-places` (pre-built Apify actor, not a custom scraper)
 
-| Source | Method | State browse pages used |
-|---|---|---|
-| LocalHorsebackRiding.com | CSS selector | IL, IN, WI state pages |
-| HorseOps.com | CSS selector | IL, IN, WI state pages |
-| HorseRidingClasses.com | CSS selector | IL, IN, WI state pages |
-| OHorse.com | CSS selector | IL, IN, WI state pages |
+**Implementation note:** The four equestrian directory websites originally scoped (LocalHorsebackRiding.com, HorseOps.com, HorseRidingClasses.com, OHorse.com) were evaluated and rejected — LocalHorsebackRiding.com returned 404s on state pages, HorseRidingClasses.com had an invalid TLS certificate, HorseOps.com's state filter was non-functional, and OHorse.com had no state-level results. The pivot to Google Maps Scraper produces higher-quality data (real coordinates, ratings, photos pre-attached) and simplifies the pipeline.
 
-**Raw record schema:**
+**Search queries (18 total):**
+```
+horseback riding lessons Illinois/Indiana/Wisconsin
+equestrian center Illinois/Indiana/Wisconsin
+riding school Illinois/Indiana/Wisconsin
+horse trainer Illinois/Indiana/Wisconsin
+dressage lessons Illinois
+hunter jumper lessons Illinois
+western riding lessons Illinois
+```
+
+**Actor settings:**
+- `maxCrawledPlacesPerSearch`: 20
+- Country: US
+- Output: filtered to IL, IN, WI by state field
+
+**Raw record schema (after normalize-gm.js):**
 ```json
 {
-  "source": "localhorsebackriding",
-  "source_id": "lhr-il-0042",
+  "source": "google_maps",
+  "source_id": "gm-<apify_id>",
   "listing_name": "Willow Creek Equestrian Center",
   "street_address": "1234 Oak Lane",
   "city": "Naperville",
@@ -143,18 +153,14 @@ Hand-type 5 real IL listings and import via CSV. Verify field mapping is correct
   "website_url": "https://willowcreekeq.com",
   "listing_type": "Riding School",
   "riding_discipline": ["English", "Hunter/Jumper"],
-  "boarding_available": "Yes",
-  "raw_categories": "riding lessons, boarding, summer camps"
+  "manual_lat": 41.7508,
+  "manual_lng": -88.1535,
+  "google_rating": 4.7,
+  "google_review_count": 83
 }
 ```
 
-**Actor settings:**
-- Max concurrency: 5
-- Request retries: 3
-- Delay: 1–3s random between requests (polite crawling)
-- User agent: rotated
-
-**Output:** Apify dataset → `raw_listings.json`
+**Output:** Apify dataset → consumed by Actor 02
 
 ---
 
@@ -208,6 +214,11 @@ Hand-type 5 real IL listings and import via CSV. Verify field mapping is correct
 **Both Google APIs must be enabled separately in Google Cloud Console:**
 - Places API
 - Maps Static API (for photo URLs)
+
+**⚠️ API key exposure warning:** The photo URL stored in `listing_img` embeds the Google Places API key as a query parameter (`?key=...`). When GeoDirectory renders this URL in `<img src="...">`, the key is visible in the page source. Mitigations before launch:
+1. Restrict the key in Google Cloud Console to only the Places API and Maps Static API (reduces blast radius if exposed)
+2. Add HTTP referrer restrictions to the API key (limits use to your domain)
+3. Optionally: download photo bytes during pipeline run and re-host on WordPress media library (removes key from HTML entirely, but adds pipeline complexity)
 
 **Output:** `places_enriched.csv`
 

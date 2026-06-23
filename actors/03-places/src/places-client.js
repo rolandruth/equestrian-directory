@@ -43,8 +43,9 @@ export async function enrichWithPlaces(record, apiKey) {
   return {
     ...record,
     google_place_id: placeId,
-    manual_lat: details.geometry?.location?.lat,
-    manual_lng: details.geometry?.location?.lng,
+    // Preserve pre-existing coordinates (from Actor 01) if Places API returns null geometry
+    manual_lat: details.geometry?.location?.lat ?? record.manual_lat,
+    manual_lng: details.geometry?.location?.lng ?? record.manual_lng,
     phone_number: record.phone_number || details.formatted_phone_number || '',
     website_url: record.website_url || details.website || '',
     google_rating: details.rating,
