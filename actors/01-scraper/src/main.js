@@ -22,7 +22,17 @@ for (const query of queries) {
     countryCode: 'us',
   });
 
-  const { items } = await client.dataset(run.defaultDatasetId).listItems();
+  const runDataset = await Actor.openDataset(run.defaultDatasetId, { forceCloud: true });
+  const items = [];
+  let dsOffset = 0;
+  const DS_PAGE_SIZE = 1000;
+  while (true) {
+    const { items: page } = await runDataset.getData({ clean: true, offset: dsOffset, limit: DS_PAGE_SIZE });
+    if (page.length === 0) break;
+    items.push(...page);
+    if (page.length < DS_PAGE_SIZE) break;
+    dsOffset += page.length;
+  }
 
   for (const item of items) {
     const normalized = normalizeGoogleMapsRecord(item, `${Date.now()}-${allRecords.length}`);

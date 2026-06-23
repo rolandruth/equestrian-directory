@@ -2,6 +2,15 @@ import Anthropic from '@anthropic-ai/sdk';
 import { buildRidingSchoolPrompt } from './prompts/riding-school.js';
 import { buildIndependentTrainerPrompt } from './prompts/independent-trainer.js';
 
+const ALLOWED_AI_FIELDS = new Set([
+  'listing_content',
+  'speakable_what_you_find', 'speakable_listing_details', 'speakable_quick_facts',
+  'quickfact_best_for', 'quickfact_primary_items', 'quickfact_fee_structure', 'quickfact_access',
+  'age_groups', 'skill_levels', 'pricing_tier', 'lesson_formats', 'helmet_policy', 'camp_programs',
+  ...Array.from({ length: 20 }, (_, i) => `qa_${i + 1}_question`),
+  ...Array.from({ length: 20 }, (_, i) => `qa_${i + 1}_answer`),
+]);
+
 const PRIMARY_MODEL = 'claude-haiku-4-5-20251001';
 const FALLBACK_MODEL = 'claude-sonnet-4-6';
 
@@ -28,7 +37,8 @@ export async function enrichWithClaude(record, apiKey, clientOverride = null) {
   let rawText;
   try {
     rawText = await callClaude(client, prompt, PRIMARY_MODEL);
-  } catch {
+  } catch (primaryErr) {
+    console.warn(`Primary model failed, falling back to ${FALLBACK_MODEL}: ${primaryErr.message}`);
     try {
       rawText = await callClaude(client, prompt, FALLBACK_MODEL);
     } catch (err) {
@@ -51,6 +61,10 @@ export async function enrichWithClaude(record, apiKey, clientOverride = null) {
     };
   }
 
+  const safeAiFields = Object.fromEntries(
+    Object.entries(parsed).filter(([k]) => ALLOWED_AI_FIELDS.has(k))
+  );
+
   const sources = new Set([
     ...(record.enrichment_source || record.data_source || '').split('|').filter(Boolean),
     'claude',
@@ -58,7 +72,7 @@ export async function enrichWithClaude(record, apiKey, clientOverride = null) {
 
   return {
     ...record,
-    ...parsed,
+    ...safeAiFields,
     enrichment_source: [...sources].join('|'),
     enriched_at: new Date().toISOString(),
   };

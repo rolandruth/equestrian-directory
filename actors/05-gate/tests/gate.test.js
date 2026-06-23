@@ -11,7 +11,7 @@ const PASSING_RECORD = {
   listing_content: '<p>' + 'x'.repeat(200) + '</p>',
   listing_type: 'Riding School',
   ...Object.fromEntries(
-    Array.from({ length: 10 }, (_, i) => [`qa_${i+1}_answer`, 'y'.repeat(50)])
+    Array.from({ length: 20 }, (_, i) => [`qa_${i+1}_answer`, 'y'.repeat(50)])
   ),
 };
 
@@ -63,5 +63,11 @@ describe('runGate', () => {
     const result = runGate({ ...PASSING_RECORD, listing_name: '', listing_img: '' });
     expect(result.gate_fail_reason).toContain('missing_listing_name');
     expect(result.gate_fail_reason).toContain('missing_photo');
+  });
+
+  test('fails when qa_15_answer is missing', () => {
+    const result = runGate({ ...PASSING_RECORD, qa_15_answer: '' });
+    expect(result.passes).toBe(false);
+    expect(result.gate_fail_reason).toContain('thin_qa_answer_15');
   });
 });

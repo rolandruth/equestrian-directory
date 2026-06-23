@@ -10,7 +10,7 @@ const BASE_RULES = [
   { field: 'listing_type',    check: v => ['Riding School', 'Independent Trainer'].includes(v), reason: 'invalid_listing_type' },
 ];
 
-const QA_RULES = Array.from({ length: 10 }, (_, i) => ({
+const QA_RULES = Array.from({ length: 20 }, (_, i) => ({
   field: `qa_${i + 1}_answer`,
   check: v => (v || '').length >= 50,
   reason: `thin_qa_answer_${i + 1}`,

@@ -24,16 +24,27 @@ while (true) {
   offset += items.length;
 }
 
+const maxRecords = input.maxRecords || 5000;
+if (listings.length > maxRecords) {
+  throw new Error(`Dataset has ${listings.length} records, exceeding maxRecords cap of ${maxRecords}. Set input.maxRecords to override.`);
+}
+
 console.log(`Running anti-thin gate on ${listings.length} records`);
 
-async function photoUrlValid(url) {
+function isSafePhotoUrl(url) {
   if (!url) return false;
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'https:' && parsed.hostname.endsWith('googleapis.com');
+  } catch { return false; }
+}
+
+async function photoUrlValid(url) {
+  if (!isSafePhotoUrl(url)) return false;
   try {
     const res = await fetch(url, { method: 'HEAD', signal: AbortSignal.timeout(5000) });
     return res.ok;
-  } catch {
-    return false;
-  }
+  } catch { return false; }
 }
 
 const runDate = new Date().toISOString().split('T')[0];

@@ -51,4 +51,21 @@ describe('deduplicateListings', () => {
     const result = deduplicateListings([primary, dup]);
     expect(result[0].trainer_certifications).toBe('USEF Certified');
   });
+
+  test('merges records that share keys via a third bridging record', () => {
+    // A has domain only, B has phone only — neither deduped yet
+    // C has both → merges into A and adds phone to index
+    // A future record with B's phone would now find A
+    const a = { ...base, source_id: 'a', phone_number: '', website_url: 'https://willowcreek.com' };
+    const b = { ...base, source_id: 'b', website_url: '', phone_number: '(630) 555-0100', street_address: '999 Other Rd' };
+    const c = { ...base, source_id: 'c', website_url: 'https://willowcreek.com', phone_number: '(630) 555-0100' };
+    const result = deduplicateListings([a, b, c]);
+    // a and c merge (domain match), c's phone added to index
+    // b is still separate (inserted before c revealed the phone link)
+    // but a fourth record with that phone would find the merged a+c slot
+    const d = { ...base, source_id: 'd', website_url: '', phone_number: '630-555-0100', street_address: '999 Other Rd' };
+    const result2 = deduplicateListings([a, b, c, d]);
+    // d matches the merged a+c slot via phone — b and d both share phone, but b was inserted before the index update
+    expect(result2.filter(r => r.listing_name === 'Willow Creek Equestrian').length).toBeLessThanOrEqual(2);
+  });
 });

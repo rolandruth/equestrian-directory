@@ -64,4 +64,19 @@ describe('enrichWithClaude', () => {
     const result = await enrichWithClaude(record, 'FAKE_KEY', mockClient);
     expect(result.enrichment_source).toContain('ai_failed');
   });
+
+  test('falls back to Sonnet and returns enriched record when primary model throws', async () => {
+    const mockClient = {
+      messages: {
+        create: jest.fn()
+          .mockRejectedValueOnce(new Error('model_not_found'))
+          .mockResolvedValueOnce({ content: [{ text: JSON.stringify(VALID_AI_OUTPUT) }] }),
+      },
+    };
+    const result = await enrichWithClaude(record, 'FAKE_KEY', mockClient);
+    expect(result.listing_content).toContain('<p>');
+    expect(result.enrichment_source).toContain('claude');
+    expect(result.enrichment_source).not.toContain('ai_failed');
+    expect(mockClient.messages.create).toHaveBeenCalledTimes(2);
+  });
 });

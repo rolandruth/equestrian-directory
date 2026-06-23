@@ -23,12 +23,23 @@ while (true) {
   offset += items.length;
 }
 
+const maxRecords = input.maxRecords || 5000;
+if (listings.length > maxRecords) {
+  throw new Error(`Dataset has ${listings.length} records, exceeding maxRecords cap of ${maxRecords}. Set input.maxRecords to override.`);
+}
+
 console.log(`Enriching ${listings.length} records with Google Places`);
 
 let notFound = 0;
 for (const listing of listings) {
-  const enriched = await enrichWithPlaces(listing, apiKey);
-  if (enriched.google_place_id === 'NOT_FOUND') notFound++;
+  let enriched;
+  try {
+    enriched = await enrichWithPlaces(listing, apiKey);
+  } catch (err) {
+    console.warn(`Places enrichment failed for "${listing.listing_name}": ${err.message}`);
+    enriched = { ...listing, google_place_id: 'ERROR' };
+  }
+  if (enriched.google_place_id === 'NOT_FOUND' || enriched.google_place_id === 'ERROR') notFound++;
   await Dataset.pushData(enriched);
   await new Promise(r => setTimeout(r, DELAY_MS));
 }

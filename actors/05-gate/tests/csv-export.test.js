@@ -6,6 +6,7 @@ const FIELD_MAP = {
   street_address: 'geodir_field_3',
   manual_lat: 'geodir_field_4',
   manual_lng: 'geodir_field_5',
+  riding_discipline: 'geodir_field_6',
 };
 
 const RECORD = {
@@ -31,8 +32,7 @@ describe('mapRecordToRow', () => {
 
   test('joins array fields with comma', () => {
     const row = mapRecordToRow(RECORD, FIELD_MAP, '2026-06-23');
-    // riding_discipline not in field map, verify mapped fields that are arrays
-    expect(row['geodir_field_1']).toBe('Willow Creek Equestrian');
+    expect(row['geodir_field_6']).toBe('Hunter/Jumper,Dressage');
   });
 
   test('always sets fixed import control fields', () => {
@@ -54,5 +54,12 @@ describe('mapRecordToRow', () => {
     const failedRecord = { ...RECORD, post_status: 'draft', gate_fail_reason: 'missing_photo' };
     const row = mapRecordToRow(failedRecord, FIELD_MAP, '2026-06-23');
     expect(row['gate_fail_reason']).toBeUndefined();
+  });
+
+  test('sanitizes formula-character values to prevent CSV injection', () => {
+    const maliciousRecord = { ...RECORD, listing_name: '=SUM(A1)', listing_type: '+cmd|test' };
+    const row = mapRecordToRow(maliciousRecord, FIELD_MAP, '2026-06-23');
+    expect(row['geodir_field_1']).toBe("'=SUM(A1)");
+    expect(row['geodir_field_2']).toBe("'+cmd|test");
   });
 });

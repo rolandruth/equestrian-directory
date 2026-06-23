@@ -19,6 +19,10 @@ export function deduplicateListings(listings) {
 
     if (existingIdx !== null) {
       deduped[existingIdx] = mergeListings(deduped[existingIdx], listing);
+      // Update index with incoming record's keys so future records can match via any key
+      if (domain && !byDomain.has(domain)) byDomain.set(domain, existingIdx);
+      if (phone && !byPhone.has(phone)) byPhone.set(phone, existingIdx);
+      if (address && !byAddress.has(address)) byAddress.set(address, existingIdx);
     } else {
       const idx = deduped.length;
       deduped.push({ ...listing, data_source: listing.source });
@@ -42,11 +46,10 @@ function mergeListings(primary, incoming) {
 
   for (const [key, value] of Object.entries(incoming)) {
     if (key === 'data_source' || key === 'source') continue;
-    if (!merged[key] && value) {
-      merged[key] = value;
-    }
     if (Array.isArray(value) && Array.isArray(merged[key])) {
       merged[key] = [...new Set([...merged[key], ...value])];
+    } else if (!merged[key] && value) {
+      merged[key] = value;
     }
   }
 
