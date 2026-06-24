@@ -217,7 +217,7 @@ western riding lessons Illinois
 
 **⚠️ API key exposure warning:** The photo URL stored in `listing_img` embeds the Google Places API key as a query parameter (`?key=...`). When GeoDirectory renders this URL in `<img src="...">`, the key is visible in the page source. Mitigations before launch:
 1. Restrict the key in Google Cloud Console to only the Places API and Maps Static API (reduces blast radius if exposed)
-2. Add HTTP referrer restrictions to the API key (limits use to your domain)
+2. Add HTTP referrer restrictions to the API key: allow `saddleupguide.com/*` and `*.saddleupguide.com/*`
 3. Optionally: download photo bytes during pipeline run and re-host on WordPress media library (removes key from HTML entirely, but adds pipeline complexity)
 
 **Output:** `places_enriched.csv`

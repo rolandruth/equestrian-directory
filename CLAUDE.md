@@ -47,7 +47,7 @@ node --experimental-vm-modules node_modules/.bin/jest tests/normalize.test.js
 
 ## Known Issues / Warnings
 
-- **⚠️ API key in photo URLs**: `listing_img` from Actor 03 embeds the Google Places API key in the URL. Before launch, restrict the key in Google Cloud Console to your domain and the two required APIs (Places API + Maps Static API). See design spec Section 7 for full mitigation options.
+- **⚠️ API key in photo URLs**: `listing_img` from Actor 03 embeds the Google Places API key in the URL. Before launch, restrict the key in Google Cloud Console to `saddleupguide.com/*` and the two required APIs (Places API + Maps Static API). See design spec Section 7 for full mitigation options.
 - **I1**: Actor 05 exports both `publish` and `draft` records to the CSV. GeoDirectory's importer handles `post_status: draft` correctly — this is intentional.
 
 ## Design Docs
